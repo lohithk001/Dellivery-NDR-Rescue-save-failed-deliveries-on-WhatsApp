@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import chat, eval as eval_api, health, ops, webhooks
-from app.core.config import get_settings
+from app.core.config import get_settings, is_serverless_env
 from app.core.logging import configure_logging, get_logger
 from app.db.session import get_session_factory, init_db
 from app.services.reminders import poll_open_ndrs_once, process_due_reminders
@@ -39,9 +39,24 @@ async def _background_loop() -> None:
 async def lifespan(_app: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
-    init_db()
+    db_backend = (
+        "postgresql"
+        if settings.database_url.startswith("postgresql")
+        else ("sqlite" if settings.database_url.startswith("sqlite") else "other")
+    )
+    if is_serverless_env() and db_backend == "sqlite":
+        logger.warning(
+            "Using ephemeral SQLite in /tmp on serverless runtime; set a PostgreSQL DATABASE_URL for persistent production state"
+        )
+    try:
+        init_db()
+    except Exception as exc:
+        logger.error(
+            "Database initialization failed during startup; will retry lazily on first request",
+            extra={"extra_data": {"error_type": type(exc).__name__, "database_backend": db_backend}},
+        )
     task = None
-    if settings.enable_background_poller:
+    if settings.enable_background_poller and not is_serverless_env():
         task = asyncio.create_task(_background_loop())
         logger.info("Background NDR poller & reminder loop enabled")
     logger.info(
@@ -49,6 +64,7 @@ async def lifespan(_app: FastAPI):
         extra={
             "extra_data": {
                 "env": settings.app_env,
+                "database_backend": db_backend,
                 "eval_enabled": settings.enable_eval_endpoints,
                 "llm_configured": bool(settings.gemini_api_key),
             }

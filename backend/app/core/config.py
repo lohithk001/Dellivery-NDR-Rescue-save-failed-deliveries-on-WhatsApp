@@ -21,18 +21,36 @@ def _as_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def is_serverless_env() -> bool:
+    return any(
+        bool(os.getenv(var))
+        for var in ("VERCEL", "VERCEL_ENV", "AWS_LAMBDA_FUNCTION_NAME", "AWS_EXECUTION_ENV")
+    )
+
+
 def _normalize_database_url(raw: str) -> str:
     url = (raw or "").strip()
+    if len(url) >= 2 and url[0] == url[-1] and url[0] in {"'", '"'}:
+        url = url[1:-1].strip()
     if url.startswith("postgres://"):
         return "postgresql+psycopg2://" + url[len("postgres://") :]
     if url.startswith("postgresql://"):
         return "postgresql+psycopg2://" + url[len("postgresql://") :]
+    if (
+        is_serverless_env()
+        and url.startswith("sqlite:///")
+        and ":memory:" not in url
+        and not url.startswith("sqlite:////tmp/")
+    ):
+        # Serverless root filesystems (/var/task) are read-only; redirect relative or
+        # non-/tmp SQLite URLs to /tmp so startup cannot fail. Production must use PostgreSQL.
+        return "sqlite:////tmp/dellivery_rescue.db"
     return url
 
 
 def _default_database_url() -> str:
     # Vercel serverless filesystem is read-only except /tmp; real prod MUST set PostgreSQL DATABASE_URL.
-    if os.getenv("VERCEL"):
+    if is_serverless_env():
         return "sqlite:////tmp/dellivery_rescue.db"
     return "sqlite:///./dellivery_rescue.db"
 
