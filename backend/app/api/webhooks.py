@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from typing import Any
 
@@ -22,8 +23,11 @@ def receive_tms_webhook(
     x_webhook_secret: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    secret = get_settings().webhook_secret
-    if secret and x_webhook_secret != secret:
+    settings = get_settings()
+    secret = settings.webhook_secret
+    if settings.app_env == "production" and not secret:
+        raise HTTPException(status_code=503, detail="Webhook secret not configured")
+    if secret and not hmac.compare_digest(x_webhook_secret or "", secret):
         raise HTTPException(status_code=401, detail="Invalid webhook secret")
 
     event_data = payload.get("data") if isinstance(payload.get("data"), dict) else payload

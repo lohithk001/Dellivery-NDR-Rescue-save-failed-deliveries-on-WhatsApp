@@ -18,6 +18,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, AsyncIterator
+from urllib.parse import quote
 
 import httpx
 from sqlalchemy.orm import Session
@@ -385,13 +386,15 @@ class TMSClient:
         return None
 
     async def get_shipment(self, awb: str, *, db: Session | None = None) -> dict[str, Any]:
-        _, data = await self._request("GET", f"/v1/shipments/{awb}", db=db)
+        safe_awb = quote(awb.strip(), safe="")
+        _, data = await self._request("GET", f"/v1/shipments/{safe_awb}", db=db)
         return data if isinstance(data, dict) else {"data": data}
 
     async def check_pincode(self, pincode: str, *, db: Session | None = None) -> tuple[bool | None, dict[str, Any]]:
         """Call GET /v1/pincodes/{pincode} and return (serviceable_bool_or_none, raw_response)."""
+        safe_pin = quote(pincode.strip(), safe="")
         try:
-            _, data = await self._request("GET", f"/v1/pincodes/{pincode}", db=db)
+            _, data = await self._request("GET", f"/v1/pincodes/{safe_pin}", db=db)
             raw = data if isinstance(data, dict) else {"raw": data}
             return parse_serviceability_response(raw), raw
         except TMSNotFoundError as exc:
@@ -698,12 +701,13 @@ class TMSClient:
         correlation_id: str | None = None,
     ) -> WriteResult:
         payload = {"date": date, "slot": slot, "note": note}
+        safe_awb = quote(awb.strip(), safe="")
         return await self.execute_idempotent_write(
             db=db,
             shipment_id=shipment_id,
             awb=awb,
             operation_type="REATTEMPT",
-            path=f"/v1/shipments/{awb}/reattempt",
+            path=f"/v1/shipments/{safe_awb}/reattempt",
             payload=payload,
             correlation_id=correlation_id,
         )
@@ -721,12 +725,13 @@ class TMSClient:
         correlation_id: str | None = None,
     ) -> WriteResult:
         payload = {"line1": line1, "landmark": landmark, "city": city, "pincode": pincode}
+        safe_awb = quote(awb.strip(), safe="")
         return await self.execute_idempotent_write(
             db=db,
             shipment_id=shipment_id,
             awb=awb,
             operation_type="ADDRESS_UPDATE",
-            path=f"/v1/shipments/{awb}/address",
+            path=f"/v1/shipments/{safe_awb}/address",
             payload=payload,
             correlation_id=correlation_id,
         )
@@ -739,12 +744,13 @@ class TMSClient:
         awb: str,
         correlation_id: str | None = None,
     ) -> WriteResult:
+        safe_awb = quote(awb.strip(), safe="")
         return await self.execute_idempotent_write(
             db=db,
             shipment_id=shipment_id,
             awb=awb,
             operation_type="PREPAID",
-            path=f"/v1/shipments/{awb}/payment-mode",
+            path=f"/v1/shipments/{safe_awb}/payment-mode",
             payload={"mode": "prepaid"},
             correlation_id=correlation_id,
         )
@@ -758,12 +764,13 @@ class TMSClient:
         reason: str = "Customer refused delivery",
         correlation_id: str | None = None,
     ) -> WriteResult:
+        safe_awb = quote(awb.strip(), safe="")
         return await self.execute_idempotent_write(
             db=db,
             shipment_id=shipment_id,
             awb=awb,
             operation_type="RTO",
-            path=f"/v1/shipments/{awb}/rto",
+            path=f"/v1/shipments/{safe_awb}/rto",
             payload={"reason": reason},
             correlation_id=correlation_id,
         )
@@ -776,12 +783,13 @@ class TMSClient:
         awb: str,
         correlation_id: str | None = None,
     ) -> WriteResult:
+        safe_awb = quote(awb.strip(), safe="")
         return await self.execute_idempotent_write(
             db=db,
             shipment_id=shipment_id,
             awb=awb,
             operation_type="OPT_OUT",
-            path=f"/v1/shipments/{awb}/opt-out",
+            path=f"/v1/shipments/{safe_awb}/opt-out",
             payload={},
             correlation_id=correlation_id,
         )
