@@ -94,9 +94,13 @@ export default function CustomerChatPage() {
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div className="h-8 w-8 rounded-full bg-accent-soft text-accent flex items-center justify-center text-[13px] font-semibold shrink-0">
-              {(meta?.brand || "D").slice(0, 1).toUpperCase()}
-            </div>
+            <img
+              src="/logo-mark.png"
+              alt={meta?.brand || "Dellivery"}
+              width={32}
+              height={32}
+              className="h-8 w-8 object-contain shrink-0"
+            />
             <div className="min-w-0">
               <div className="text-[13.5px] font-semibold text-ink truncate leading-tight">
                 {meta?.brand || "Dellivery"}

@@ -91,17 +91,24 @@ export function AppShell({
         <Link
           href="/"
           aria-label="Dellivery Rescue OS"
-          className={`press h-10 rounded-[10px] flex items-center mb-4 ${
-            expanded ? "px-1 gap-2.5" : "w-10 justify-center"
+          className={`press h-10 rounded-[10px] flex items-center mb-4 overflow-hidden ${
+            expanded ? "px-1.5 w-full" : "w-10 justify-center"
           }`}
         >
-          <span className="h-9 w-9 shrink-0 rounded-[10px] bg-accent text-white flex items-center justify-center text-[14px] font-semibold">
-            D
-          </span>
-          {expanded && (
-            <span className="text-[14px] font-semibold tracking-[-0.015em] text-ink whitespace-nowrap overflow-hidden">
-              Dellivery
-            </span>
+          {expanded ? (
+            <img
+              src="/logo-full.png"
+              alt="Dellivery Rescue OS"
+              className="h-8 w-auto max-w-[168px] object-contain"
+            />
+          ) : (
+            <img
+              src="/logo-mark.png"
+              alt="Dellivery"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain"
+            />
           )}
         </Link>
 
@@ -196,9 +203,9 @@ export function AppShell({
             <Link
               href="/"
               aria-label="Home"
-              className="md:hidden h-7 w-7 rounded-lg bg-accent text-white inline-flex items-center justify-center text-[12px] font-semibold shrink-0"
+              className="md:hidden h-7 w-7 rounded-md inline-flex items-center justify-center shrink-0"
             >
-              D
+              <img src="/logo-mark.png" alt="Dellivery" width={28} height={28} className="h-7 w-7 object-contain" />
             </Link>
             <span className="text-[14px] font-semibold tracking-[-0.015em] text-ink truncate">
               {title}
