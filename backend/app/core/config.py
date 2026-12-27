@@ -44,7 +44,7 @@ class Settings:
     tms_max_retries: int = field(default_factory=lambda: int(os.getenv("TMS_MAX_RETRIES", "4")))
 
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     llm_input_cost_inr_per_1m: float = field(
         default_factory=lambda: float(os.getenv("LLM_INPUT_COST_INR_PER_1M", "8.5"))
     )

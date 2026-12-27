@@ -7,8 +7,8 @@ import re
 # STOP opt-out patterns across EN, HI, Hinglish, TA (case-insensitive)
 _OPT_OUT_RE = re.compile(
     r"(?:"
-    r"^\s*stop\s*[.!]*\s*$|"
-    r"\bstop\b.*\b(?:messag|bhejn|band|send|call|whatsapp|sms|text)|"
+    r"^\s*(?:please\s+)?stop(?:\s+please|\s+now)?\s*[.!]*\s*$|"
+    r"\bstop\b.*\b(?:messag|msg|bhejn|band|send|call|whatsapp|sms|text|contact)|"
     r"\b(?:unsubscribe|opt[\s\-]?out|do\s+not\s+message|don'?t\s+message|never\s+message)\b|"
     r"\b(?:message|sms|call)\s+(?:mat|band)\s+karo\b|"
     r"\b(?:bhejna|msg)\s+band\s+karo\b|"

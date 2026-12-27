@@ -1,6 +1,6 @@
 # Dellivery NDR Rescue — Discovery Note
 
-**Status:** Phase 1 complete (Pilot pack + TMS API contract verified; live response schemas to be verified against sandbox tenant)  
+**Status:** Verified end-to-end (Pilot pack + TMS API contract + **live sandbox response shapes & write-back verified**)  
 **Pilot Owner:** Ritu Malhotra (Head of Last-Mile Operations, Dellivery) | **Engagement:** 5-day FDE pilot
 
 ---
@@ -65,7 +65,13 @@
   - `POST /v1/sandbox/tenants` `{"name"}` — create sandbox key; `POST /v1/sandbox/ndr` `{"reason_code","language","customer_name"}` — seed test NDR.
   - `GET /v1/ndr?status=open|closed&page=1&per_page=50` (`next_page: null` at end; `?awb=` filter); `GET /v1/shipments/{awb}`; `GET /v1/pincodes/{pincode}`.
   - Writes: `POST /v1/shipments/{awb}/reattempt` (`date`, `slot`, `note`), `/address` (`line1`, `landmark`, `city`, `pincode`), `/payment-mode` (`{"mode":"prepaid"}`), `/rto` (`{"reason"}`), `/opt-out` (`{}`); `POST /v1/webhooks` (`{"url"}` for `ndr.created`).
-- **UNKNOWN (verify against live sandbox tenant):** Exact response JSON field names for `GET /v1/ndr`, `GET /v1/shipments/{awb}`, `GET /v1/pincodes/{pincode}`, and duplicate `Idempotency-Key` status/payload; webhook signature header; handling policy for `attempt_no >= 3`.
+- **VERIFIED Live Sandbox Response Shapes (`2026-12-27`):**
+  - `POST /v1/sandbox/tenants` → `{"tenant_id", "api_key", "ndr_events": 2000}`.
+  - `GET /v1/ndr?status=open&page=1&per_page=N` → `{"data": [...], "page", "per_page", "total", "next_page"}`.
+  - `GET /v1/pincodes/{pincode}` → `{"pincode", "valid", "serviceable"}` (`560038` → `true`, `999999` → `false`).
+  - `GET /v1/shipments/{awb}` → `{"awb", "brand", "status", "payment_mode", "cod_amount", "address", "next_attempt": {"date","slot"}, "opted_out", "timeline": [{"at","event","detail"}]}`.
+  - Live `POST /api/eval/conversations` + `/{id}/messages` confirmed `REATTEMPT_SCHEDULED` written to TMS (`DLVS45651A7C`, `2026-12-28 morning`).
+- **UNKNOWN:** Webhook signature header; handling policy for `attempt_no >= 3`.
 - **UNKNOWN:** Baseline re-attempt success rate and current cost per rescued shipment of the 40-person Gurugram desk.
 - **ASSUMPTION:** Re-attempt dates (`today` to `+3 days` in `Asia/Kolkata`, excluding Sundays) drive validation; when `today + offset` lands on Sunday, the bot explains and offers the next valid day within the window.
 - **ASSUMPTION:** `sample_conversations.jsonl` covers 5 of 10 seed brands (`Bewakoof`, `Mamaearth`, `Plum`, `Snitch`, `boAt`); behavior must generalize cleanly to the remaining 5 brands (`Bombay Shaving Co`, `Lenskart Lite`, `Sugar Cosmetics`, `The Souled Store`, `Wakefit`).

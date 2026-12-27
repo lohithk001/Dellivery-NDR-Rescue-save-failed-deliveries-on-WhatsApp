@@ -12,17 +12,37 @@ IST = ZoneInfo("Asia/Kolkata")
 VALID_SLOTS = ("morning", "afternoon", "evening")
 
 _SLOT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("morning", re.compile(r"\b(?:morning|am|subah|subha|savere|mrng)\b|सुबह|सवेरे|காலை", re.IGNORECASE)),
-    ("afternoon", re.compile(r"\b(?:afternoon|noon|dopahar|dopehar|aftrn|lunch\s*time)\b|दोपहर|மதியம்", re.IGNORECASE)),
-    ("evening", re.compile(r"\b(?:evening|eve|shaam|sham|night|pm)\b|शाम|மாலை", re.IGNORECASE)),
+    ("morning", re.compile(r"\b(?:morning|am|subah|subha|savere|mrng|before\s*(?:12|noon))\b|सुबह|सवेरे|காலை", re.IGNORECASE)),
+    ("afternoon", re.compile(r"\b(?:afternoon|noon|dopahar|dopehar|aftrn|lunch(?:\s*time|\s*ke\s*baad)?|after\s*lunch)\b|दोपहर|மதியம்", re.IGNORECASE)),
+    ("evening", re.compile(r"\b(?:evening|eve|shaam|sham|night|tonight|after\s*office|after\s*work|pm)\b|शाम|மாலை", re.IGNORECASE)),
 ]
+
+# Explicit clock time extraction (e.g. "after 6 pm", "6pm", "10 am", "11 baje subah", "4 baje", "17:00")
+_TIME_HOUR_RE = re.compile(r"\b(\d{1,2})(?::\d{2})?\s*(am|pm|baje|बजे)\b|\bafter\s+(\d{1,2})\b", re.IGNORECASE)
+
+# Negation markers preceding a slot ("not morning", "subah nahi", "don't want afternoon")
+_NEGATED_SLOT_RE = re.compile(
+    r"\b(?:not|no|don'?t\s+(?:want|come)?|won'?t\s+be\s+(?:available|home)?|busy(?:\s+in)?|can'?t)\s+(?:in\s+the\s+|on\s+|at\s+)?(morning|afternoon|evening|subah|dopahar|shaam)\b|"
+    r"\b(morning|afternoon|evening|subah|dopahar|shaam)\s+(?:nahi|nahin|nhi|not|mat|busy|unavailable)\b",
+    re.IGNORECASE,
+)
 
 # Day-offset parsing (order matters: check "day after tomorrow" / "நாளை மறுநாள்" BEFORE "tomorrow" / "நாளை"!)
 _DAY_OFFSET_PATTERNS: list[tuple[int, re.Pattern[str]]] = [
-    (2, re.compile(r"\b(?:day\s+after\s+tomorrow|parso|parson|day\s*after)\b|परसों|परसो|நாளை\s*மறுநாள்", re.IGNORECASE)),
-    (3, re.compile(r"\b(?:in\s+3\s+days|3\s+days\s+later|after\s+3\s+days|teesri?\s+din)\b|3\s*दिन\s*बाद|மூன்று\s*நாள்", re.IGNORECASE)),
-    (1, re.compile(r"\b(?:tomorrow|tmrw|tmr|kal)\b|कल|நாளை", re.IGNORECASE)),
-    (0, re.compile(r"\b(?:today|tdy|aaj|right\s+now|same\s+day)\b|आज|இன்று", re.IGNORECASE)),
+    (2, re.compile(r"\b(?:day\s+after\s+tomorrow|parso|parson|day\s*after|in\s+(?:2|two)\s+days|(?:2|two)\s+days?\s+later)\b|परसों|परसो|நாளை\s*மறுநாள்", re.IGNORECASE)),
+    (3, re.compile(r"\b(?:in\s+(?:3|three)\s+days|(?:3|three)\s+days?\s+later|after\s+(?:3|three)\s+days|teesri?\s+din)\b|3\s*दिन\s*बाद|மூன்று\s*நாள்", re.IGNORECASE)),
+    (1, re.compile(r"\b(?:tomorrow|tmrw|tmr|kal|next\s+day)\b|कल|நாளை", re.IGNORECASE)),
+    (0, re.compile(r"\b(?:today|tdy|aaj|tonight|this\s+(?:morning|afternoon|evening)|right\s+now|same\s+day)\b|आज|இன்று", re.IGNORECASE)),
+]
+
+_WEEKDAY_PATTERNS: list[tuple[int, re.Pattern[str]]] = [
+    (0, re.compile(r"\b(?:monday|mon|somvar|somwar)\b|सोमवार|திங்கள்", re.IGNORECASE)),
+    (1, re.compile(r"\b(?:tuesday|tue|tues|mangalvar|mangalwar)\b|मंगलवार|செவ்வாய்", re.IGNORECASE)),
+    (2, re.compile(r"\b(?:wednesday|wed|budhvar|budhwar)\b|बुधवार|புதன்", re.IGNORECASE)),
+    (3, re.compile(r"\b(?:thursday|thu|thur|thurs|guruvar|guruwar|brihaspativar)\b|गुरुवार|வியாழன்", re.IGNORECASE)),
+    (4, re.compile(r"\b(?:friday|fri|shukravar|shukrawar)\b|शुक्रवार|வெள்ளி", re.IGNORECASE)),
+    (5, re.compile(r"\b(?:saturday|sat|shanivar|shaniwar)\b|शनिवार|சனி", re.IGNORECASE)),
+    (6, re.compile(r"\b(?:sunday|sun|ravivar|raviwar|itvaar|itwar)\b|रविवार|ஞாயிறு", re.IGNORECASE)),
 ]
 
 _ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
@@ -30,8 +50,9 @@ _ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # Yes / No confirmation detection across EN, HI, Hinglish, TA
 _CONFIRM_YES_RE = re.compile(
     r"(?:"
-    r"^\s*(?:yes|y|yep|yeah|yup|ok|okay|sure|confirm|confirmed|correct|right|proceed|done|haan|han|ha|ji|haanji|sahi)\b|"
-    r"\b(?:yes[,\s]+correct|yes[,\s]+confirm|haan[,\s]+sahi|haan[,\s]+theek|sahi\s+hai|theek\s+hai|bilkul\s+sahi|kar\s+do|confirm\s+kar)\b|"
+    r"^\s*(?:yes|y|yep|yeah|yup|ok|okay|sure|confirm|confirmed|correct|right|proceed|done|alright|perfect|fine|haan|han|ha|ji|haanji|sahi|bilkul)\b|"
+    r"\b(?:yes[,\s]+correct|yes[,\s]+confirm|sounds\s+good|go\s+ahead|that\s+works|works\s+for\s+me|please\s+do|book\s+it|schedule\s+it|"
+    r"haan[,\s]+sahi|haan[,\s]+theek|haan[,\s]+bhej|sahi\s+hai|theek\s+hai|bilkul\s+sahi|kar\s+do|confirm\s+kar)\b|"
     r"(?:हाँ[,\s]*सही|हां[,\s]*सही|जी\s*हाँ|सही\s*है|ठीक\s*है|पुष्टि|कर\s*दीजिए|कर\s*दो)|"
     r"(?:ஆம்[,\s]*சரி|ஆம்|சரி|உறுதி)"
     r")",
@@ -41,7 +62,7 @@ _CONFIRM_YES_RE = re.compile(
 _CONFIRM_NO_RE = re.compile(
     r"(?:"
     r"^\s*(?:no|n|nope|nah|wrong|change|cancel|edit|wait|nahi|nahin|nhi|galat)\b|"
-    r"\b(?:not\s+correct|is\s+wrong|change\s+it|galat\s+hai|badal|mat\s+karo)\b|"
+    r"\b(?:not\s+correct|is\s+wrong|change\s+it|make\s+it|instead|galat\s+hai|badal|mat\s+karo)\b|"
     r"(?:नहीं|गलत\s*है|बदल|रुकिए)|"
     r"(?:இல்லை|தவறு|மாற்று)"
     r")",
@@ -66,6 +87,15 @@ _RTO_RE = re.compile(
     r"(?:रद्द|वापस\s*ले\s*जाइ?ए|नहीं\s*चाहिए|ऑर्डर\s*नहीं\s*किया|लौटा\s*दें)|"
     r"(?:ரத்து|திருப்பி\s*அனுப்பு|வேண்டாம்|ஆர்டர்\s*செய்யவில்லை)"
     r")",
+    re.IGNORECASE,
+)
+
+# Negated RTO ("don't cancel", "cancel mat karo", "रद्द मत करो")
+_NEGATED_RTO_RE = re.compile(
+    r"\b(?:don'?t|do\s+not|not\s+to|please\s+don'?t)\s+(?:cancel|return|rto|send\s+back)\b|"
+    r"\b(?:cancel|return|rto)\s+(?:mat|nahi|nahin|nhi)\s*(?:karo|karna|kijiye)?\b|"
+    r"(?:रद्द|वापस)\s*मत\s*कर(?:ो|िए|ें)|"
+    r"ரத்து\s*செய்ய\s*வேண்டாம்",
     re.IGNORECASE,
 )
 
@@ -129,10 +159,42 @@ def validate_reattempt_date(target: date, today: date | None = None) -> DateVali
     return DateValidationResult(valid=True, target_date=target, day_offset=offset, suggested_dates=suggested)
 
 
+_SLOT_ALIASES = {
+    "subah": "morning",
+    "dopahar": "afternoon",
+    "shaam": "evening",
+}
+
+
 def parse_slot(text: str) -> str | None:
+    raw = text or ""
+    # Exclude explicitly negated slots ("not morning, afternoon", "subah nahi shaam")
+    negated: set[str] = set()
+    for m in _NEGATED_SLOT_RE.finditer(raw):
+        tok = (m.group(1) or m.group(2) or "").lower()
+        negated.add(_SLOT_ALIASES.get(tok, tok))
+
     for slot, pattern in _SLOT_PATTERNS:
-        if pattern.search(text or ""):
+        if slot not in negated and pattern.search(raw):
             return slot
+
+    # Map explicit clock hours ("after 6 pm", "10 am", "4 pm", "17:00")
+    tm = _TIME_HOUR_RE.search(raw)
+    if tm:
+        hr_str = tm.group(1) or tm.group(3)
+        mer = (tm.group(2) or "").lower()
+        if hr_str:
+            hr = int(hr_str)
+            if mer == "am" or (8 <= hr <= 11 and not mer and "after" not in tm.group(0).lower()):
+                return "morning"
+            if mer == "pm":
+                return "afternoon" if 1 <= hr <= 3 or hr == 12 else "evening"
+            if "after" in tm.group(0).lower() and 4 <= hr <= 9:
+                return "evening"
+            if 12 <= hr <= 15:
+                return "afternoon"
+            if 16 <= hr <= 21:
+                return "evening"
     return None
 
 
@@ -149,6 +211,10 @@ def parse_day_offset_or_date(text: str, today: date | None = None) -> DateValida
     for offset, pattern in _DAY_OFFSET_PATTERNS:
         if pattern.search(raw):
             return validate_reattempt_date(base + timedelta(days=offset), base)
+    for target_wd, pattern in _WEEKDAY_PATTERNS:
+        if pattern.search(raw):
+            days_ahead = (target_wd - base.weekday()) % 7
+            return validate_reattempt_date(base + timedelta(days=days_ahead), base)
     return None
 
 
@@ -168,7 +234,12 @@ def has_prepaid_intent(text: str) -> bool:
 
 
 def has_rto_intent(text: str) -> bool:
-    return bool(_RTO_RE.search(text or ""))
+    raw = text or ""
+    if _NEGATED_RTO_RE.search(raw):
+        # Remove the negated clause before checking if the user still requested RTO elsewhere
+        cleaned = _NEGATED_RTO_RE.sub("", raw)
+        return bool(_RTO_RE.search(cleaned))
+    return bool(_RTO_RE.search(raw))
 
 
 def has_address_intent(text: str) -> bool:

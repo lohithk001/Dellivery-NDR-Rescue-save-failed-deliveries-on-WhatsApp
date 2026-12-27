@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Send, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Send } from "lucide-react";
 import { LangBadge, StatusBadge } from "@/components/StatusBadge";
 import { api, ChatMessage } from "@/lib/api";
 
@@ -53,7 +53,7 @@ export default function CustomerChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length, sending]);
 
   const handleSend = async () => {
     if (!draft.trim() || sending) return;
@@ -83,75 +83,87 @@ export default function CustomerChatPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-0 sm:p-4">
-      <div className="w-full sm:max-w-md h-screen sm:h-[760px] bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm flex flex-col overflow-hidden">
-        {/* WhatsApp-style header */}
-        <header className="px-4 py-3 bg-emerald-800 text-white flex items-center justify-between gap-2 shrink-0">
+    <div className="min-h-screen bg-[#F4F4F5] flex items-center justify-center p-0 sm:p-6">
+      <div className="w-full sm:max-w-[430px] h-screen sm:h-[760px] bg-white sm:rounded-[20px] sm:border sm:border-zinc-200/90 sm:shadow-[0_12px_36px_rgba(0,0,0,0.06)] flex flex-col overflow-hidden animate-fade-rise">
+        {/* Header */}
+        <header className="px-4 py-3 bg-[#0E4F3A] text-white flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/"
-              className="p-1 -ml-1 rounded hover:bg-emerald-700"
-              aria-label="Back to Ops Console"
+              className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 transition-colors"
+              aria-label="Back to Queue"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
+            <div className="h-8 w-8 rounded-full bg-white/15 flex items-center justify-center text-[13px] font-semibold shrink-0">
+              {(meta?.brand || "D").slice(0, 1).toUpperCase()}
+            </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold flex items-center gap-1 truncate">
-                {meta?.brand || "Dellivery"} Delivery Care
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+              <div className="text-[13.5px] font-semibold flex items-center gap-1 truncate leading-tight">
+                {meta?.brand || "Dellivery"}
+                <BadgeCheck className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
               </div>
-              <div className="text-[11px] text-emerald-100 font-mono truncate">
-                AWB: {meta?.awb || "—"} {meta ? `· ₹${meta.cod_amount}` : ""}
+              <div className="text-[11px] text-emerald-100/90 font-mono truncate mt-0.5">
+                {meta?.awb || "Loading…"} {meta ? `· ₹${meta.cod_amount} COD` : ""}
               </div>
             </div>
           </div>
-          {meta && <LangBadge value={meta.language} />}
+          {meta && (
+            <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono text-white">
+              {meta.language === "hinglish" ? "HI-EN" : meta.language.toUpperCase()}
+            </span>
+          )}
         </header>
 
-        {/* Subtle status strip */}
+        {/* Status strip */}
         {meta && (
-          <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-[11px] text-emerald-900">
-            <span>State: {meta.state.replaceAll("_", " ")}</span>
-            <StatusBadge value={meta.outcome || meta.owner} />
+          <div className="px-4 py-2 bg-white border-b border-zinc-200/80 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span className="truncate">
+              {meta.state.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <LangBadge value={meta.language} />
+              <StatusBadge value={meta.outcome || meta.owner} />
+            </div>
           </div>
         )}
 
-        {/* Message thread */}
-        <div
-          className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5"
-          style={{ backgroundColor: "#ECE5DD" }}
-        >
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2 chat-canvas">
           {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-lg p-2.5">
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 text-[12px] rounded-lg p-2.5">
               {error}
             </div>
           )}
+
           {messages.map((m) => {
             const isCustomer = m.sender === "CUSTOMER";
             return (
               <div
                 key={m.id}
-                className={`flex ${isCustomer ? "justify-end" : "justify-start"}`}
+                className={`flex animate-bubble-in ${
+                  isCustomer ? "justify-end" : "justify-start"
+                }`}
               >
                 <div
-                  className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug shadow-sm ${
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] leading-[1.42] border ${
                     isCustomer
-                      ? "bg-[#D9FDD3] text-slate-900 rounded-tr-none"
-                      : "bg-white text-slate-900 rounded-tl-none"
+                      ? "bg-[#E2F7E3] border-[#CBEACA] text-zinc-900 rounded-br-sm"
+                      : "bg-white border-zinc-200/70 text-zinc-900 rounded-bl-sm shadow-[0_1px_1px_rgba(0,0,0,0.03)]"
                   }`}
                 >
                   {m.sender === "OPERATOR" && (
-                    <div className="text-[10px] font-semibold text-amber-700 mb-0.5">
-                      {m.operator_name || "Ops Specialist"}
+                    <div className="text-[10.5px] font-semibold text-amber-700 mb-0.5">
+                      {m.operator_name || "Ops specialist"}
                     </div>
                   )}
                   {m.is_reminder && (
-                    <div className="text-[10px] font-semibold text-emerald-700 mb-0.5">
+                    <div className="text-[10.5px] font-semibold text-emerald-700 mb-0.5">
                       Reminder
                     </div>
                   )}
                   <div className="whitespace-pre-wrap">{m.text}</div>
-                  <div className="text-[10px] text-slate-500 text-right mt-1">
+                  <div className="text-[10px] text-zinc-400 text-right mt-1 tabular-nums">
                     {new Date(m.created_at).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -161,11 +173,21 @@ export default function CustomerChatPage() {
               </div>
             );
           })}
+
+          {sending && (
+            <div className="flex justify-start animate-bubble-in">
+              <div className="bg-white border border-zinc-200/70 rounded-2xl rounded-bl-sm px-3.5 py-3 flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 animate-[typing-dot_1.2s_infinite]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 animate-[typing-dot_1.2s_0.15s_infinite]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 animate-[typing-dot_1.2s_0.3s_infinite]" />
+              </div>
+            </div>
+          )}
           <div ref={bottomRef} />
         </div>
 
-        {/* Input bar */}
-        <footer className="p-2.5 bg-slate-100 border-t border-slate-200 flex items-center gap-2 shrink-0">
+        {/* Input */}
+        <footer className="p-2.5 bg-white border-t border-zinc-200/80 flex items-center gap-2 shrink-0">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -174,15 +196,15 @@ export default function CustomerChatPage() {
             }}
             placeholder={
               meta?.opted_out
-                ? "Opted out — type to verify silence"
-                : "Type a message (English, Hindi, Hinglish, Tamil)..."
+                ? "Opted out — send to verify silence"
+                : "Message in EN, Hindi, Hinglish, or Tamil…"
             }
-            className="flex-1 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            className="flex-1 px-4 py-2 rounded-full bg-zinc-100/90 border border-transparent text-[13px] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-300 transition-all"
           />
           <button
             onClick={handleSend}
             disabled={sending || !draft.trim()}
-            className="h-9 w-9 rounded-full bg-emerald-700 text-white flex items-center justify-center hover:bg-emerald-800 disabled:opacity-40 shrink-0"
+            className="btn-press h-9 w-9 rounded-full bg-[#0E4F3A] text-white flex items-center justify-center hover:bg-[#0B3F2E] disabled:opacity-40 shrink-0"
             aria-label="Send message"
           >
             <Send className="h-4 w-4" />

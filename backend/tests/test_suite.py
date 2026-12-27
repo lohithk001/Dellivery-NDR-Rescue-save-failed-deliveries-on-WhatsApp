@@ -77,9 +77,12 @@ class TestPIISafetyAndValidators(unittest.TestCase):
     def test_stop_variants(self) -> None:
         self.assertTrue(is_opt_out("STOP"))
         self.assertTrue(is_opt_out("stop"))
+        self.assertTrue(is_opt_out("stop please"))
+        self.assertTrue(is_opt_out("please stop"))
         self.assertTrue(is_opt_out("stop bhejna band karo"))
         self.assertTrue(is_opt_out("मैसेज बंद करो"))
         self.assertTrue(is_opt_out("நிறுத்துங்கள்"))
+        self.assertFalse(is_opt_out("You people are useless idiots, stop wasting my time"))
         self.assertFalse(is_opt_out("Please deliver tomorrow morning"))
 
     def test_sunday_and_range_validation(self) -> None:
@@ -93,6 +96,16 @@ class TestPIISafetyAndValidators(unittest.TestCase):
         self.assertEqual(far_res.error_code, "OUT_OF_RANGE")
         mon_res = validate_reattempt_date(sat + timedelta(days=2), today=sat)
         self.assertTrue(mon_res.valid)
+        # Also verify natural weekday & "tonight"/"this evening" parsing
+        from app.agent.validators import parse_day_offset_or_date, parse_slot
+        sun_txt = parse_day_offset_or_date("Deliver on Sunday morning", today=sat)
+        self.assertIsNotNone(sun_txt)
+        self.assertFalse(sun_txt.valid)
+        self.assertEqual(sun_txt.error_code, "SUNDAY")
+        mon_txt = parse_day_offset_or_date("Deliver on Monday evening", today=sat)
+        self.assertIsNotNone(mon_txt)
+        self.assertTrue(mon_txt.valid)
+        self.assertEqual(parse_slot("tonight works"), "evening")
 
     def test_forbidden_promise_detector(self) -> None:
         self.assertTrue(contains_forbidden_promise("We can give you a 20% discount today."))
@@ -102,7 +115,7 @@ class TestPIISafetyAndValidators(unittest.TestCase):
 
 class TestTMSClientResilience(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
-        _, self.SessionLocal = override_engine_for_tests("sqlite:///:memory:")
+        self.engine, self.SessionLocal = override_engine_for_tests("sqlite:///:memory:")
         self.db = self.SessionLocal()
         self.shipment, _ = upsert_ndr_shipment(
             self.db,
@@ -118,6 +131,7 @@ class TestTMSClientResilience(unittest.IsolatedAsyncioTestCase):
 
     def tearDown(self) -> None:
         self.db.close()
+        self.engine.dispose()
 
     async def test_pagination_stops_on_null_next_page(self) -> None:
         calls = []
@@ -215,12 +229,13 @@ class TestTMSClientResilience(unittest.IsolatedAsyncioTestCase):
 
 class TestAgentAndEvalEndpoints(unittest.TestCase):
     def setUp(self) -> None:
-        _, self.SessionLocal = override_engine_for_tests("sqlite:///:memory:")
+        self.engine, self.SessionLocal = override_engine_for_tests("sqlite:///:memory:")
         self.db = self.SessionLocal()
 
     def tearDown(self) -> None:
         set_eval_transport_override(None)
         self.db.close()
+        self.engine.dispose()
 
     def test_eval_endpoints_exact_contract_and_writeback(self) -> None:
         writes: list[tuple[str, dict, str | None]] = []

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dellivery Rescue OS",
-  description: "AI-powered COD NDR recovery platform with idempotent TMS write-back.",
+  title: "Dellivery Rescue — NDR Operations",
+  description: "COD delivery recovery console with multilingual outreach and idempotent TMS write-back.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className="min-h-screen bg-[#FAFAFA] text-zinc-900">{children}</body>
     </html>
   );
 }
