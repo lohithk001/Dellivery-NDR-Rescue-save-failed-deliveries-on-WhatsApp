@@ -14,10 +14,15 @@ venv/
 *.pem
 *.key
 
-# Local DBs
+# Local databases & SQLite WAL/SHM files
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
 
 # Node / Next.js
 node_modules/
@@ -25,7 +30,17 @@ frontend/.next/
 frontend/out/
 frontend/tsconfig.tsbuildinfo
 
-# Logs & scratch
+# Local agent skills (keep locally; exclude from public repo)
+.agents/
+.agent/
+_agents/
+_agent/
+
+# Raw downloaded pilot pack & uncropped source asset
+1797841775583-dellivery_pack_v1.1/
+frontend/src/assests/
+
+# Logs, eval outputs & OS junk
 *.log
 backend/eval/results/*.json
 !backend/eval/results/.gitkeep
