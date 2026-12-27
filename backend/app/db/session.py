@@ -58,6 +58,18 @@ def get_session_factory() -> sessionmaker[Session]:
 def init_db(engine: Engine | None = None) -> None:
     target = engine or get_engine()
     Base.metadata.create_all(bind=target)
+    # Safe additive column migration for existing DBs
+    try:
+        from sqlalchemy import inspect, text
+
+        insp = inspect(target)
+        if insp.has_table("conversations"):
+            cols = {c["name"] for c in insp.get_columns("conversations")}
+            if "eval_key_enc" not in cols:
+                with target.begin() as conn:
+                    conn.execute(text("ALTER TABLE conversations ADD COLUMN eval_key_enc TEXT"))
+    except Exception:
+        pass
 
 
 def get_db() -> Generator[Session, None, None]:

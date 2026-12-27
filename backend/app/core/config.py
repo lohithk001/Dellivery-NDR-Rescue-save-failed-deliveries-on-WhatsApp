@@ -21,6 +21,22 @@ def _as_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _normalize_database_url(raw: str) -> str:
+    url = (raw or "").strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://") :]
+    return url
+
+
+def _default_database_url() -> str:
+    # Vercel serverless filesystem is read-only except /tmp; real prod MUST set PostgreSQL DATABASE_URL.
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/dellivery_rescue.db"
+    return "sqlite:///./dellivery_rescue.db"
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
@@ -28,8 +44,11 @@ class Settings:
     default_timezone: str = field(default_factory=lambda: os.getenv("DEFAULT_TIMEZONE", "Asia/Kolkata"))
 
     database_url: str = field(
-        default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./dellivery_rescue.db")
+        default_factory=lambda: _normalize_database_url(
+            os.getenv("DATABASE_URL") or _default_database_url()
+        )
     )
+    eval_key_secret: str = field(default_factory=lambda: os.getenv("EVAL_KEY_SECRET", ""))
 
     tms_base_url: str = field(
         default_factory=lambda: os.getenv("TMS_BASE_URL", "https://d2fx6o52qv8n2b.cloudfront.net").rstrip("/")

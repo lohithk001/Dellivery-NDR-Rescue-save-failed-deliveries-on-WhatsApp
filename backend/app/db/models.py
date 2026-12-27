@@ -139,6 +139,7 @@ class Conversation(Base):
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     opted_out: Mapped[bool] = mapped_column(Boolean, default=False)
     is_eval: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    eval_key_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_customer_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

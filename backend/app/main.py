@@ -61,11 +61,15 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    is_prod = settings.app_env.strip().lower() == "production"
     app = FastAPI(
         title="Dellivery Rescue OS API",
         description="AI-powered COD NDR recovery platform with idempotent TMS write-back.",
         version="1.0.0",
         lifespan=lifespan,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
     )
     app.add_middleware(
         CORSMiddleware,

@@ -1,12 +1,18 @@
 """MANDATORY automated evaluation endpoints.
 
 PRESERVE EXACTLY:
-- POST /api/eval/conversations        {"awb", "tms_api_key"} -> {"conversation_id", "messages": [{"text"}]}
+- POST /api/eval/conversations                {"awb", "tms_api_key"} -> {"conversation_id", "messages": [{"text"}]}
 - POST /api/eval/conversations/{id}/messages  {"text"} -> {"messages": [{"text"}]}
+
+Serverless-safe: when EVAL_KEY_SECRET or TMS_API_KEY is configured, encrypts the
+per-conversation eval key with Fernet before persisting ciphertext to `conversations.eval_key_enc`
+so follow-up turns work across cold starts / separate serverless instances (never plaintext).
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import uuid
 from threading import Lock
 from typing import Any
@@ -27,8 +33,7 @@ from app.tms.rate_limiter import key_fingerprint
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api/eval", tags=["eval"])
 
-# Ephemeral in-memory map of conversation_id -> tms_api_key.
-# Raw eval API keys are NEVER written to Postgres or logs.
+# Fast in-process cache backed by Fernet-encrypted DB ciphertext for serverless instances
 _key_lock = Lock()
 _eval_keys: dict[str, str] = {}
 
@@ -41,15 +46,57 @@ def set_eval_transport_override(transport: Any) -> None:
     _transport_override = transport
 
 
-def _store_eval_key(conversation_id: str, api_key: str) -> None:
-    with _key_lock:
-        _eval_keys[conversation_id] = api_key
+def _fernet_instance():  # type: ignore[no-untyped-def]
+    settings = get_settings()
+    seed = settings.eval_key_secret or settings.tms_api_key or settings.gemini_api_key
+    if not seed:
+        return None
+    from cryptography.fernet import Fernet  # type: ignore[import-untyped]
+
+    derived = base64.urlsafe_b64encode(hashlib.sha256(f"dlv-eval-v1:{seed}".encode("utf-8")).digest())
+    return Fernet(derived)
 
 
-def _get_eval_key(conversation_id: str) -> str:
+def _encrypt_key(api_key: str) -> str | None:
+    f = _fernet_instance()
+    if f is None or not api_key:
+        return None
+    return f.encrypt(api_key.encode("utf-8")).decode("ascii")
+
+
+def _decrypt_key(token: str | None) -> str:
+    if not token:
+        return ""
+    f = _fernet_instance()
+    if f is None:
+        return ""
+    try:
+        return f.decrypt(token.encode("ascii")).decode("utf-8")
+    except Exception:
+        return ""
+
+
+def _store_eval_key(conv: Conversation, api_key: str, db: Session) -> None:
+    enc = _encrypt_key(api_key)
+    if enc:
+        conv.eval_key_enc = enc
+        db.commit()
+    elif get_settings().app_env.strip().lower() == "production":
+        logger.error("EVAL_KEY_SECRET missing in production; cannot persist encrypted eval key")
     with _key_lock:
-        key = _eval_keys.get(conversation_id, "")
-    return key or get_settings().tms_api_key
+        _eval_keys[conv.id] = api_key
+
+
+def _get_eval_key(conv: Conversation) -> str:
+    # Prefer encrypted DB ciphertext so behavior is identical across serverless instances
+    decrypted = _decrypt_key(conv.eval_key_enc)
+    if decrypted:
+        return decrypted
+    with _key_lock:
+        key = _eval_keys.get(conv.id, "")
+    if key:
+        return key
+    return get_settings().tms_api_key
 
 
 def _ensure_enabled() -> None:
@@ -93,7 +140,6 @@ async def create_eval_conversation(
     try:
         ndr_data = await client.get_ndr_by_awb(payload.awb, db=db)
         if ndr_data is None:
-            # Fallback to shipment detail endpoint in case NDR is already in shipment payload
             ship_data = await client.get_shipment(payload.awb, db=db)
             if ship_data:
                 ndr_data = ship_data
@@ -123,7 +169,7 @@ async def create_eval_conversation(
         tms_tenant_hash=tenant_hash,
         correlation_id=cid,
     )
-    _store_eval_key(conv.id, payload.tms_api_key)
+    _store_eval_key(conv, payload.tms_api_key, db)
     return StartEvalResponse(
         conversation_id=conv.id,
         messages=[EvalMessageOut(text=r) for r in replies],
@@ -141,7 +187,7 @@ async def send_eval_message(
     if conv is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    api_key = _get_eval_key(conversation_id)
+    api_key = _get_eval_key(conv)
     tms_client = TMSClient(api_key=api_key, transport=_transport_override) if api_key else None
 
     result = await process_customer_message(

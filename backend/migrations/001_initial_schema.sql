@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     reminder_sent_at TIMESTAMPTZ,
     opted_out BOOLEAN NOT NULL DEFAULT FALSE,
     is_eval BOOLEAN NOT NULL DEFAULT FALSE,
+    eval_key_enc TEXT,
     last_customer_message_at TIMESTAMPTZ,
     resolved_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

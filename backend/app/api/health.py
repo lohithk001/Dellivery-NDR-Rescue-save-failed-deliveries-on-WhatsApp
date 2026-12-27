@@ -13,6 +13,7 @@ router = APIRouter(tags=["health"])
 
 
 @router.get("/health")
+@router.get("/api/health")
 def health(db: Session = Depends(get_db)) -> dict:
     db_ok = True
     try:

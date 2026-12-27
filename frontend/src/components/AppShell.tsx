@@ -24,9 +24,7 @@ const NAV_ITEMS = [
   { href: "/brands", label: "Settings", icon: Settings },
 ];
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
-).replace(/\/$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 
 export function AppShell({
   title,
@@ -66,7 +64,7 @@ export function AppShell({
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/health`, { cache: "no-store" })
+    fetch(`${API_BASE}/api/health`, { cache: "no-store" })
       .then((r) => (active ? setApiOk(r.ok) : undefined))
       .catch(() => (active ? setApiOk(false) : undefined));
     return () => {
