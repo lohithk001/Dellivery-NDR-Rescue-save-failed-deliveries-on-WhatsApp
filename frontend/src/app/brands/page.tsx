@@ -8,7 +8,7 @@ import { api, BrandConfigItem } from "@/lib/api";
 const ALL_ACTIONS = ["reattempt", "address_update", "prepaid", "rto"];
 const ALL_LANGS = ["en", "hi", "hinglish", "ta"];
 
-export default function BrandPoliciesPage() {
+export default function SettingsPage() {
   const [brands, setBrands] = useState<BrandConfigItem[]>([]);
   const [brandName, setBrandName] = useState("boAt");
   const [tone, setTone] = useState("warm_concise");
@@ -20,8 +20,7 @@ export default function BrandPoliciesPage() {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const load = async () => {
-    const list = await api.listBrands();
-    setBrands(list);
+    setBrands(await api.listBrands());
   };
 
   useEffect(() => {
@@ -56,7 +55,7 @@ export default function BrandPoliciesPage() {
         escalation_policy: "hand_to_ops_after_reminder",
         support_contact: supportContact,
       });
-      setSavedMsg(`Saved policy for ${brandName.trim()}`);
+      setSavedMsg(`Saved ${brandName.trim()}`);
       await load();
     } finally {
       setSaving(false);
@@ -64,43 +63,31 @@ export default function BrandPoliciesPage() {
   };
 
   return (
-    <AppShell>
-      <div className="mb-6">
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-zinc-900">
-          Brand Policies
-        </h1>
-        <p className="text-[13px] text-zinc-500 mt-0.5">
-          Per-brand tone, languages, allowed recovery actions, and single-reminder rules.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-        <form
-          onSubmit={handleSave}
-          className="lg:col-span-3 bg-white border border-zinc-200/80 rounded-lg shadow-subtle p-5 space-y-5 text-[12.5px]"
-        >
+    <AppShell title="Settings">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <form onSubmit={handleSave} className="lg:col-span-7 panel p-5 space-y-5 text-[12.5px]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11.5px] font-medium text-zinc-600 mb-1.5">
+              <label className="block text-[11.5px] font-medium text-muted mb-1.5">
                 Brand name
               </label>
               <input
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
-                className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200/90 rounded-md focus:outline-none focus:bg-white focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/5 transition-all"
                 required
+                className="w-full h-9 px-3 rounded-lg bg-canvas/50 border border-line focus:outline-none focus:bg-surface focus:border-ink/30"
               />
             </div>
             <div>
-              <label className="block text-[11.5px] font-medium text-zinc-600 mb-1.5">
+              <label className="block text-[11.5px] font-medium text-muted mb-1.5">
                 Tone
               </label>
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
-                className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200/90 rounded-md focus:outline-none focus:bg-white focus:border-zinc-400 transition-colors cursor-pointer"
+                className="w-full h-9 px-3 rounded-lg bg-canvas/50 border border-line focus:outline-none focus:bg-surface focus:border-ink/30 cursor-pointer"
               >
-                <option value="warm_concise">Warm & concise</option>
+                <option value="warm_concise">Warm and concise</option>
                 <option value="formal">Formal</option>
                 <option value="friendly">Friendly</option>
               </select>
@@ -108,10 +95,10 @@ export default function BrandPoliciesPage() {
           </div>
 
           <div>
-            <label className="block text-[11.5px] font-medium text-zinc-600 mb-2">
-              Allowed languages
+            <label className="block text-[11.5px] font-medium text-muted mb-2">
+              Languages
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {ALL_LANGS.map((l) => {
                 const active = languages.includes(l);
                 return (
@@ -119,10 +106,10 @@ export default function BrandPoliciesPage() {
                     type="button"
                     key={l}
                     onClick={() => toggle(languages, l, setLanguages)}
-                    className={`btn-press px-3 py-1.5 rounded-md border text-[11.5px] font-medium ${
+                    className={`press px-3 h-8 rounded-lg border text-[12px] font-medium ${
                       active
-                        ? "bg-zinc-900 text-white border-zinc-900"
-                        : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50"
+                        ? "bg-accent-soft text-accent border-accent/40"
+                        : "bg-surface text-muted border-line hover:text-ink"
                     }`}
                   >
                     {l === "hinglish" ? "Hinglish" : l.toUpperCase()}
@@ -133,10 +120,10 @@ export default function BrandPoliciesPage() {
           </div>
 
           <div>
-            <label className="block text-[11.5px] font-medium text-zinc-600 mb-2">
-              Allowed recovery actions
+            <label className="block text-[11.5px] font-medium text-muted mb-2">
+              Allowed actions
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {ALL_ACTIONS.map((a) => {
                 const active = actions.includes(a);
                 return (
@@ -144,10 +131,10 @@ export default function BrandPoliciesPage() {
                     type="button"
                     key={a}
                     onClick={() => toggle(actions, a, setActions)}
-                    className={`btn-press px-3 py-1.5 rounded-md border text-[11.5px] font-medium capitalize ${
+                    className={`press px-3 h-8 rounded-lg border text-[12px] font-medium capitalize ${
                       active
-                        ? "bg-emerald-700 text-white border-emerald-700"
-                        : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50"
+                        ? "bg-ink text-white border-ink"
+                        : "bg-surface text-muted border-line hover:text-ink"
                     }`}
                   >
                     {a.replaceAll("_", " ")}
@@ -157,30 +144,30 @@ export default function BrandPoliciesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11.5px] font-medium text-zinc-600 mb-1.5">
+              <label className="block text-[11.5px] font-medium text-muted mb-1.5">
                 Support contact
               </label>
               <input
                 value={supportContact}
                 onChange={(e) => setSupportContact(e.target.value)}
-                className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200/90 rounded-md focus:outline-none focus:bg-white focus:border-zinc-400 transition-colors"
+                className="w-full h-9 px-3 rounded-lg bg-canvas/50 border border-line focus:outline-none focus:bg-surface focus:border-ink/30"
               />
             </div>
-            <label className="flex items-center gap-2.5 text-zinc-700 sm:pt-6 cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 text-ink sm:pt-6 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={reminderEnabled}
                 onChange={(e) => setReminderEnabled(e.target.checked)}
-                className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+                className="h-4 w-4 accent-[#EB6840]"
               />
-              Send 1 reminder before ops escalation
+              One reminder before escalation
             </label>
           </div>
 
-          <div className="pt-2 border-t border-zinc-100 flex items-center justify-between gap-3">
-            <span className="text-[12px] text-emerald-700 font-medium inline-flex items-center gap-1.5">
+          <div className="pt-3 border-t border-line flex items-center justify-between gap-3">
+            <span className="text-[12px] text-ok font-medium inline-flex items-center gap-1.5">
               {savedMsg && (
                 <>
                   <Check className="h-3.5 w-3.5" />
@@ -191,37 +178,35 @@ export default function BrandPoliciesPage() {
             <button
               type="submit"
               disabled={saving}
-              className="btn-press px-4 py-2 rounded-md bg-zinc-900 text-white text-[12.5px] font-medium hover:bg-zinc-800 disabled:opacity-50"
+              className="press h-9 px-4 rounded-lg bg-accent text-white text-[12.5px] font-medium hover:bg-accent-hover disabled:opacity-50"
             >
-              {saving ? "Saving…" : "Save policy"}
+              {saving ? "Saving" : "Save changes"}
             </button>
           </div>
         </form>
 
-        <section className="lg:col-span-2 bg-white border border-zinc-200/80 rounded-lg shadow-subtle p-5">
+        <section className="lg:col-span-5 panel p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13.5px] font-semibold text-zinc-900">Saved policies</h2>
-            <span className="text-[11px] text-zinc-400 tabular-nums">{brands.length}</span>
+            <h2 className="text-[14px] font-semibold text-ink">Saved brands</h2>
+            <span className="text-[12px] text-muted tabular-nums">{brands.length}</span>
           </div>
           {brands.length === 0 ? (
-            <p className="text-[12.5px] text-zinc-400 leading-relaxed">
-              No overrides yet. All brands default to EN, HI, Hinglish, TA, all 4 actions, and 1 reminder.
-            </p>
+            <p className="text-[12.5px] text-muted">No overrides configured.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-line">
               {brands.map((b) => (
                 <button
                   key={b.brand_name}
                   type="button"
                   onClick={() => selectBrand(b)}
-                  className="w-full text-left p-3 rounded-md border border-zinc-200/80 hover:border-zinc-300 hover:bg-zinc-50 transition-all text-[12px]"
+                  className="press w-full text-left py-3 hover:bg-canvas/50 rounded-lg px-2 -mx-2 text-[12.5px]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-zinc-900">{b.brand_name}</span>
-                    <span className="text-[10.5px] text-zinc-400">{b.tone.replaceAll("_", " ")}</span>
+                    <span className="font-medium text-ink">{b.brand_name}</span>
+                    <span className="text-[11px] text-muted">{b.tone.replaceAll("_", " ")}</span>
                   </div>
-                  <div className="text-zinc-500 mt-1">
-                    {b.allowed_languages.join(", ")} · {b.allowed_actions.length} actions · {b.max_reminders} reminder
+                  <div className="text-[11.5px] text-muted mt-0.5">
+                    {b.allowed_languages.join(", ")} ({b.allowed_actions.length} actions)
                   </div>
                 </button>
               ))}

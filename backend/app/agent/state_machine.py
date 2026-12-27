@@ -484,8 +484,22 @@ async def process_customer_message(
 
     # Gate 8: Confirmation turn — execute idempotent TMS write-back ONLY after explicit YES
     if conversation.state == "AWAITING_CONFIRMATION" and conversation.pending_action:
+        pa = conversation.pending_action
+        llm_changed_pending = False
+        if llm_ext is not None:
+            if llm_ext.intent == "modify":
+                llm_changed_pending = True
+            elif llm_ext.slot and llm_ext.slot != pa.get("slot"):
+                llm_changed_pending = True
+            elif llm_ext.target_date and llm_ext.target_date != pa.get("date"):
+                llm_changed_pending = True
+            elif llm_ext.pincode and llm_ext.pincode != pa.get("pincode"):
+                llm_changed_pending = True
+            elif llm_ext.line1 and llm_ext.line1 != pa.get("line1"):
+                llm_changed_pending = True
+
         has_modification_entities = bool(
-            (llm_ext and (llm_ext.intent == "modify" or llm_ext.slot or llm_ext.day_offset is not None or llm_ext.target_date or llm_ext.pincode or llm_ext.line1))
+            llm_changed_pending
             or parse_slot(raw_text)
             or parse_day_offset_or_date(raw_text, today=today)
             or parse_address_update(raw_text).pincode

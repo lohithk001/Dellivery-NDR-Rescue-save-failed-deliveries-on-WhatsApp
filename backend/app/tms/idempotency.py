@@ -87,7 +87,7 @@ def check_write_landed(
 
     if op == "PREPAID":
         pm = str(shipment_obj.get("payment_mode", "")).strip().lower()
-        if pm == "prepaid":
+        if "prepaid" in pm:
             return True
         if isinstance(timeline, list):
             for ev in timeline:

@@ -4,6 +4,31 @@ const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
+      colors: {
+        canvas: "#F6F6F4",
+        surface: "#FFFFFF",
+        ink: "#202020",
+        muted: "#6B6B6B",
+        subtle: "#858585",
+        accent: {
+          DEFAULT: "#EB6840",
+          soft: "#FCE9E1",
+          hover: "#D95932",
+        },
+        line: "#ECECE9",
+        ok: {
+          DEFAULT: "#2F7D57",
+          soft: "#EDF6F0",
+        },
+        warn: {
+          DEFAULT: "#A36714",
+          soft: "#FCF5EA",
+        },
+        crit: {
+          DEFAULT: "#B8443A",
+          soft: "#FBEFED",
+        },
+      },
       fontFamily: {
         sans: [
           "Inter",
@@ -24,21 +49,13 @@ const config: Config = {
           "monospace",
         ],
       },
-      boxShadow: {
-        subtle: "0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(0, 0, 0, 0.02)",
-        card: "0 1px 3px 0 rgba(0, 0, 0, 0.04)",
-      },
       keyframes: {
-        "fade-rise": {
-          "0%": { opacity: "0", transform: "translateY(6px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        "bubble-in": {
-          "0%": { opacity: "0", transform: "translateY(4px) scale(0.985)" },
-          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
-        },
         shimmer: {
           "100%": { transform: "translateX(100%)" },
+        },
+        "menu-in": {
+          "0%": { opacity: "0", transform: "translateY(-4px) scale(0.98)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
         },
         "typing-dot": {
           "0%, 60%, 100%": { opacity: "0.25", transform: "translateY(0)" },
@@ -46,9 +63,8 @@ const config: Config = {
         },
       },
       animation: {
-        "fade-rise": "fade-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) both",
-        "bubble-in": "bubble-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 1.4s infinite ease-in-out",
+        "menu-in": "menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },
   },
